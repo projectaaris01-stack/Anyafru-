@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>For My Turquoise Wife — Anya 🌸</title>
+
+<style>
+  :root{
+    --glass: rgba(255,255,255,0.08);
+    --glassBorder: rgba(255,255,255,0.15);
+    --shadow: rgba(0,0,0,0.6);
+    --txt: #ffffff;
+    --muted: rgba(255,255,255,0.78);
+    --accent: #ffd6f9;
+  }
+
+  html, body{
+    margin:0;
+    height:100%;
+    overflow:hidden;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial;
+    color:var(--txt);
+    background:
+      radial-gradient(circle at 20% 20%, #1a2a6c 0%, transparent 50%),
+      radial-gradient(circle at 80% 10%, #b21f1f 0%, transparent 50%),
+      radial-gradient(circle at 50% 90%, #fdbb2d 0%, transparent 50%),
+      #050510;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  canvas{
+    position:fixed;
+    inset:0;
+    width:100%;
+    height:100%;
+  }
+
+  .container{
+    position:fixed;
+    inset:0;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    padding:
+      max(16px, env(safe-area-inset-top))
+      max(16px, env(safe-area-inset-right))
+      max(16px, env(safe-area-inset-bottom))
+      max(16px, env(safe-area-inset-left));
+  }
+
+  .card{
+    width:min(560px, 92vw);
+    max-height: min(82vh, 720px);
+    overflow:auto;
+    -webkit-overflow-scrolling: touch;
+
+    background: var(--glass);
+    border: 1px solid var(--glassBorder);
+    border-radius: 18px;
+    padding: clamp(16px, 3.5vw, 28px);
+    box-shadow: 0 30px 80px var(--shadow);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    text-align:center;
+  }
+
+  .title{
+    font-size: clamp(20px, 5.5vw, 28px);
+    margin-bottom: 12px;
+    letter-spacing: 0.2px;
+  }
+
+  .message{
+    font-size: clamp(14px, 4.2vw, 17px);
+    line-height: 1.6;
+    color: var(--muted);
+    min-height: 120px;
+    margin-bottom: 14px;
+    word-wrap: break-word;
+  }
+
+  .highlight{
+    color: var(--accent);
+    font-weight: 750;
+    text-shadow: 0 0 10px rgba(255,200,255,0.55);
+  }
+
+  .row{
+    display:flex;
+    justify-content:center;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+
+  button{
+    appearance:none;
+    border: 1px solid rgba(255,255,255,0.25);
+    background: rgba(255,255,255,0.15);
+    color: var(--txt);
+    padding: 10px 16px;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: transform .08s ease, background .18s ease;
+    touch-action: manipulation;
+  }
+
+  button:active{ transform: translateY(1px); }
+  button:hover{ background: rgba(255,255,255,0.25); }
+
+  .hint{
+    margin-top: 10px;
+    font-size: 12px;
+    opacity: 0.75;
+  }
+
+  /* Respect user motion settings */
+  @media (prefers-reduced-motion: reduce){
+    button{ transition:none; }
+  }
+</style>
+</head>
+
+<body>
+<canvas id="c"></canvas>
+
+<div class="container">
+  <div class="card">
+    <div class="title">For My Turquoise Wife — Anya 🌸</div>
+    <div class="message" id="typewriter"></div>
+
+    <div class="row">
+      <button id="growBtn" type="button">Grow More Flowers 🌸</button>
+    </div>
+
+    <div class="hint">Tap the button to start. Then tap anywhere to plant more.</div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // ===== MESSAGE =====
+  const lines = [
+    "Anya, thank you for coming into my life.",
+    "You are my first and last love.",
+    "I made this for you, because you matter to me more than words can explain.",
+    "",
+    "Shaadi toh apse hi karunga jo bhi hojaye ❤️"
+  ];
+
+  // ===== TYPEWRITER =====
+  const el = document.getElementById("typewriter");
+  let charIndex = 0, lineIndex = 0;
+
+  // Slightly slower on mobile feels more “romantic letter”, not “terminal output”
+  const baseSpeed = 38;
+  const pauseBetweenLines = 360;
+
+  const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function type(){
+    if (lineIndex >= lines.length) return;
+
+    if (reduceMotion) {
+      // Instantly show message if reduced motion
+      el.innerHTML = lines.map((ln, idx) => {
+        if (idx === lines.length - 1) return `<span class="highlight">${ln}</span>`;
+        return ln;
+      }).join("<br><br>");
+      return;
+    }
+
+    if (charIndex < lines[lineIndex].length) {
+      const ch = lines[lineIndex][charIndex];
+      if (lineIndex === lines.length - 1) el.innerHTML += `<span class="highlight">${ch}</span>`;
+      else el.innerHTML += ch;
+
+      charIndex++;
+      setTimeout(type, baseSpeed);
+    } else {
+      el.innerHTML += "<br><br>";
+      lineIndex++;
+      charIndex = 0;
+      setTimeout(type, pauseBetweenLines);
+    }
+  }
+  type();
+
+  // ===== CANVAS (DPR-aware) =====
+  const canvas = document.getElementById("c");
+  const ctx = canvas.getContext("2d", { alpha: true });
+
+  let W = 0, H = 0, DPR = 1;
+
+  function resize(){
+    DPR = Math.min(2, window.devicePixelRatio || 1); // cap to reduce battery drain
+    W = canvas.width = Math.floor(window.innerWidth * DPR);
+    H = canvas.height = Math.floor(window.innerHeight * DPR);
+    canvas.style.width = window.innerWidth + "px";
+    canvas.style.height = window.innerHeight + "px";
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener("resize", resize, { passive: true });
+  resize();
+
+  // ===== FLOWERS =====
+  const flowers = [];
+  let started = false;
+  let fading = false;
+
+  function rand(a,b){ return a + Math.random()*(b-a); }
+
+  class Flower{
+    constructor(x,y){
+      this.x=x; this.y=y;
+      this.size = rand(8, 18);
+      this.petals = Math.floor(rand(6,10));
+      this.color = `hsl(${rand(300,360)},80%,70%)`;
+      this.life = 0;
+      this.max = rand(280, 600);
+
+      this.vx = rand(-0.26, 0.26);
+      this.vy = rand(-0.42, -0.14);
+      this.phase = rand(0, Math.PI*2);
+
+      this.alpha = 1;
+    }
+
+    step(){
+      this.life++;
+      this.phase += 0.02;
+
+      this.x += this.vx + Math.sin(this.phase) * 0.14;
+      this.y += this.vy;
+
+      // wrap horizontally
+      if (this.x < -60) this.x = window.innerWidth + 60;
+      if (this.x > window.innerWidth + 60) this.x = -60;
+
+      // fade-out cycle
+      if (fading) {
+        this.alpha -= 0.03;
+        if (this.alpha < 0) this.alpha = 0;
+      } else {
+        // gentle aging fade
+        const natural = 1 - (this.life / this.max);
+        this.alpha = Math.min(this.alpha, natural);
+      }
+    }
+
+    draw(){
+      if (this.alpha <= 0) return;
+      ctx.save();
+      ctx.globalAlpha = this.alpha;
+      ctx.translate(this.x, this.y);
+
+      for (let i=0;i<this.petals;i++){
+        ctx.rotate((Math.PI*2)/this.petals);
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.ellipse(this.size, 0, this.size*0.6, this.size*0.3, 0, 0, Math.PI*2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = "#ffd700";
+      ctx.beginPath();
+      ctx.arc(0,0,this.size*0.3,0,Math.PI*2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    get dead(){
+      return this.alpha <= 0 || this.life > this.max || this.y < -140;
+    }
+  }
+
+  function plant(x,y,count=1){
+    for (let i=0;i<count;i++){
+      flowers.push(new Flower(x + rand(-20,20), y + rand(-20,20)));
+    }
+  }
+
+  function spawnFullScreen(burst){
+    for (let i=0;i<burst;i++){
+      plant(rand(40, window.innerWidth-40), rand(60, window.innerHeight-60), 1);
+    }
+  }
+
+  // ===== INTERACTIONS =====
+  const growBtn = document.getElementById("growBtn");
+
+  growBtn.addEventListener("pointerdown", (e) => {
+    // stop tap from also planting flowers behind the card
+    e.preventDefault();
+    e.stopPropagation();
+  }, { passive:false });
+
+  growBtn.addEventListener("click", () => {
+    started = true;
+    fading = true;
+
+    setTimeout(() => {
+      // clear old ones (fast + clean)
+      flowers.length = 0;
+
+      // more flowers on big screens, fewer on small to save battery
+      const burst = window.innerWidth < 420 ? 22 : 32;
+      spawnFullScreen(burst);
+
+      fading = false;
+    }, 620);
+  });
+
+  // Plant flowers on background tap, after started
+  window.addEventListener("pointerdown", (e) => {
+    if (!started) return;
+
+    // ignore taps on UI
+    if (e.target.closest("button") || e.target.closest(".card")) return;
+
+    fading = false;
+    plant(e.clientX, e.clientY, window.innerWidth < 420 ? 5 : 7);
+  }, { passive:true });
+
+  // ===== ANIMATION LOOP =====
+  // Limit auto-spawn rate on small screens
+  function autoSpawnChance(){
+    if (!started || fading) return 0;
+    if (reduceMotion) return 0;
+    return window.innerWidth < 420 ? 0.06 : 0.10;
+  }
+
+  function animate(){
+    ctx.fillStyle = "rgba(0,0,0,0.14)";
+    ctx.fillRect(0,0, window.innerWidth, window.innerHeight);
+
+    const chance = autoSpawnChance();
+    if (chance && flowers.length < 60 && Math.random() < chance){
+      plant(rand(40, window.innerWidth-40), rand(60, window.innerHeight-60), 1);
+    }
+
+    for (let i=flowers.length-1; i>=0; i--){
+      const f = flowers[i];
+      f.step();
+      f.draw();
+      if (f.dead) flowers.splice(i,1);
+    }
+
+    requestAnimationFrame(animate);
+  }
+
+  // start with clean canvas, no flowers
+  ctx.fillStyle = "rgba(0,0,0,1)";
+  ctx.fillRect(0,0, window.innerWidth, window.innerHeight);
+  animate();
+})();
+</script>
+</body>
+</html>
